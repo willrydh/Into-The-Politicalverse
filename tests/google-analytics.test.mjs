@@ -24,7 +24,7 @@ test('manual Google events contain only closed route and event values, never que
  const b=browser(),ga=b.api.startGoogleAnalytics('G-TEST123',()=>true);
  ga.page('/people/?person=PRIVATE&party=M');ga.event('search','PRIVATE SEARCH',0);ga.event('filter_change','PRIVATE FILTER',0);ga.event('source_open','PRIVATE SOURCE',0);
  ga.page('/en/rankings/?county=14');ga.event('pocketpolitics','PRIVATE',0);ga.event('scroll','90',0);
- const commands=JSON.parse(JSON.stringify(b.window.dataLayer));
+ const commands=JSON.parse(JSON.stringify(b.window.dataLayer.map(command => Array.from(command))));
  assert.equal(b.scripts.length,1);assert.equal(b.scripts[0].referrerPolicy,'no-referrer');
  const config=commands.find(c=>c[0]==='config')[2];assert.equal(config.send_page_view,false);assert.equal(config.allow_google_signals,false);assert.equal(config.allow_ad_personalization_signals,false);
  assert.equal(config.page_location,'https://politicalverse.se/people/');assert.equal(config.page_referrer,'https://reddit.com/');
