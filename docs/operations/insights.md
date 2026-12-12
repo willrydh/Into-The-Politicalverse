@@ -1,6 +1,6 @@
 # Politicalverse Insikter
 
-Release, 9 September 2026: the Worker and EU database are deployed on the HTTPS domain. This release connects the browser collector to both language layouts and the global 404, with explicit consent and bilingual privacy/preferences. The owner has approved the displayed privacy contact. The Google account/stream is still unconnected; no Google tag is included, and the first-party consent does not authorize adding Google later without renewed disclosure and choice.
+Release, 9 September 2026: the Worker and EU database are deployed on the HTTPS domain. This release connects the browser collector to both language layouts and the global 404, with explicit consent and bilingual privacy/preferences. The owner has approved the displayed privacy contact. Google Analytics 4 was connected on 12 December 2026 with a renewed, explicitly Google-labelled consent choice. The September first-party-only approval does not activate Google.
 
 Investigation before activation: production D1 and authenticated report/realtime APIs both returned zero visits and zero events. The previous static release contained no browser collector. Historical visits cannot be reconstructed from these tables. Worker version `44a9c9b5-dc63-4bc0-bfff-83c0ba51ea50` reports the most recent visit signal, labels unverified empty collection explicitly, clears stale realtime tables after a failed refresh, and prevents a late performance event from moving or reactivating a departed visit. Its authenticated production checks and five public resource checks passed before frontend activation.
 
@@ -42,11 +42,18 @@ Every dashboard/API/script request is authenticated server-side. HTML has a rest
 
 ## Google Analytics
 
-Google is not part of the shipped collector. The following is the plan for a future separate connection, not an active integration.
+Google Analytics 4 is configured for `https://politicalverse.se` in the owner's designated account. Politicalverse is a separate property under the existing Häggådalen Digital account; other properties are unchanged.
 
-Use only the Google account explicitly designated by the owner in the private handoff. Never reuse another signed-in account's stream or publish the owner's account address in this runbook. The Worker has an empty `GA_MEASUREMENT_ID` until an actual matching web stream is created and verified; first-party statistics works independently of a Google stream.
+- Property: `569391525`, `Europe/Stockholm`, `SEK`.
+- Web stream: `16536881056`, public measurement ID `G-HX5SRM3H5Q`.
+- Enhanced measurement is disabled. Manual page views share the existing collector's route lifecycle, with `send_page_view: false` and sanitised location, title and referrer on configuration and every event. No query/filter change creates another page view.
+- Google Signals and advertising personalisation are disabled by tag configuration; advertising consent remains denied. No tag request or Google identifier is created before explicit approval or for an authenticated administrator.
+- Only the existing closed route/feature vocabulary is sent. PocketPolitics referrals use `pocketpolitics_click`; search records `search_used` without text. Generic route titles replace candidate-bearing document titles.
+- Cookies expire after at most 60 days without automatic renewal. Event and user retention are two months, with reset on new activity disabled.
+- `pv-statistics-v2` requires a renewed explicit choice for the new Google recipient. A previous denial is retained. The initial banner still has one Accept button; no footer preferences control was added.
+- Worker public configuration controls the measurement ID. If config, consent or admin exclusion cannot be confirmed, collection fails closed. Google tag failures must never stop first-party statistics or the public site.
 
-Configure the web stream for `https://politicalverse.se`, Swedish reporting time, SEK and no advertising features. Disable automatic enhanced-measurement page changes/search/forms/outbound clicks/scrolls: the future integration must send sanitised manual page views and approved feature events. `send_page_view: false` alone does not disable enhanced measurement history events. Keep Google Signals and ad personalisation off, analytics-only consent, no tag/pings before consent, and no query-bearing URLs. Register `pocketpolitics_click` as a key event if referral measurement is the agreed conversion. Use short event retention and disable reset on new activity where offered. Verify consent denial, one manual page view per route, browser debug/realtime reception and absence of duplicate automatic events before calling GA active.
+Search Console uses the DNS-verified `sc-domain:politicalverse.se` property, covering all protocols and subdomains. Keep the additive Google verification TXT record in the existing Cloudflare zone. `https://politicalverse.se/sitemap.xml` was submitted and Google downloaded its 28 bilingual URLs on 12 December, reporting zero errors and warnings. This is not evidence that all URLs are indexed or ranked. Search Console does not require a visitor tracking script. The verified domain is linked to the matching Politicalverse GA4 web stream; no other property was changed.
 
 Sources: [Google consent](https://developers.google.com/tag-platform/security/guides/consent), [manual page views](https://developers.google.com/analytics/devguides/collection/ga4/views), [PTS cookie guidance](https://pts.se/internet-och-telefoni/kakor-cookies/), [IMY consent](https://www.imy.se/verksamhet/dataskydd/det-har-galler-enligt-gdpr/rattslig-grund/samtycke/).
 
@@ -62,7 +69,7 @@ npx wrangler d1 migrations apply politicalverse-insights --remote --config worke
 npx wrangler deploy --config workers/insights/wrangler.jsonc
 ```
 
-The ten `tests/insights-client.test.mjs` cases exercise the actual browser module with isolated storage, clocks and network responses: consent before collection, route sanitization/order, admin exclusion, delayed configuration, withdrawal across tabs, blocked storage, session expiry, background signals and recovery after a configuration failure.
+The `tests/insights-client.test.mjs` and `tests/google-analytics.test.mjs` cases exercise the actual browser module with isolated storage, clocks and network responses: consent before collection, route sanitization/order, admin exclusion, delayed configuration, withdrawal across tabs, blocked storage, session expiry, background signals and recovery after a configuration failure.
 
 The isolated `test:insights` suite exercises the bundled Worker with disposable D1 storage, origin/consent filtering, secret validation, rate limiting, secure sessions, direct unauthenticated endpoints, deduplication, route sanitisation, realtime navigation, engagement and logout/expiry. It binds only `127.0.0.1:4317`; do not run alongside Next development. Public Pages workflows include Worker type/integration tests but do not automatically deploy Worker code or rotate secrets.
 
