@@ -1,5 +1,6 @@
 import { insightCampaign, insightPath, insightSource, type InsightKind } from "./insights";
-const CONSENT_KEY = "pv-statistics-v1";
+import { startGoogleAnalytics } from "./google-analytics";
+const CONSENT_KEY = "pv-statistics-v2";
 const VISIT_KEY = "pv-visit-v1";
 const LAST_PATH_KEY = "pv-last-route-v1";
 export type StatisticsConsent = "granted" | "denied" | null;
@@ -13,6 +14,11 @@ export function readStatisticsConsent(): StatisticsConsent {
         return memoryChoice && memoryChoice.expires > Date.now() ? memoryChoice.choice : null;
     try {
         const value = JSON.parse(localStorage.getItem(CONSENT_KEY) ?? "null");
+        // Previous approval covered our own collector only. Ask again for Google.
+        if (!value) {
+            const old = JSON.parse(localStorage.getItem("pv-statistics-v1") ?? "null");
+            if (old?.choice === "denied" && old.expires > Date.now()) return "denied";
+        }
         return value?.expires > Date.now() && ["granted", "denied"].includes(value.choice) ? value.choice : null;
     }
     catch {
@@ -44,6 +50,7 @@ export function startInsights() {
     if (location.origin !== "https://politicalverse.se" || readStatisticsConsent() !== "granted")
         return () => { };
     let stopped = false, visit = "", current = insightPath(location.pathname), previous = "";
+    let google: ReturnType<typeof startGoogleAnalytics> = null;
     let visitExpires = 0;
     let lastTick = performance.now(), lastAction = Date.now(), lastEvent = 0, heartbeat: ReturnType<typeof setInterval> | undefined;
     const cleanup: Array<() => void> = [], depth = new Set<number>();
@@ -85,6 +92,8 @@ export function startInsights() {
                 sessionStorage.setItem(LAST_PATH_KEY, current);
             }
             catch { }
+        if (kind === "page") google?.page(current);
+        else if (kind !== "heartbeat" && kind !== "leave") google?.event(kind, label, value);
         const payload = { id: crypto.randomUUID(), visit: visitId, consent: true, kind, path: current, previous, label, value, elapsed, source, campaign: campaign.campaign, viewport: `${window.innerWidth}x${window.innerHeight}`, screen: `${screen.width}x${screen.height}`, mode: matchMedia("(display-mode: standalone)").matches ? "standalone" : "browser" };
         const deliver = async () => {
             if (readStatisticsConsent() !== "granted" || (stopped && kind !== "leave"))
@@ -114,6 +123,8 @@ export function startInsights() {
             current = insightPath(location.pathname);
             if (stopped || readStatisticsConsent() !== "granted" || !config || typeof config !== "object" || !("exclude" in config) || config.exclude !== false)
                 return;
+            try { google = startGoogleAnalytics("measurementId" in config ? config.measurementId : null, () => !stopped && readStatisticsConsent() === "granted"); }
+            catch { /* A blocked Google tag must not stop our own statistics. */ }
             const nav = (path: string) => { const next = insightPath(path); if (next === current)
                 return; tick(); previous = current; current = next; depth.clear(); searched = new WeakSet<Element>(); lastAction = Date.now(); send("page"); };
             getVisit();
@@ -218,6 +229,7 @@ export function startInsights() {
         if (!stopped && visit)
             tick(true);
         stopped = true;
+        google?.stop();
         if (heartbeat)
             clearInterval(heartbeat);
         if (retry)

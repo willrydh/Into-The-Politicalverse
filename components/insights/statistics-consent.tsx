@@ -21,7 +21,7 @@ export function StatisticsConsent() {
     return <aside className={styles.banner} aria-labelledby="statistics-heading">
     <div>
       <h2 id="statistics-heading">{sv ? "Politicalverse är gratis för alla" : "Politicalverse is free for everyone"}</h2>
-      <p>{sv ? "Genom att godkänna tillåter du vår besöksstatistik, som hjälper oss att förstå hur sajten används och fortsätta utveckla den. Ingen annonsspårning eller inspelning av skärmen." : "By accepting, you allow our visitor statistics, helping us understand how the site is used and continue improving it. No advertising tracking or screen recordings."} <Link href={sv ? "/privacy/" : "/en/privacy/"}>{sv ? "Läs mer" : "Learn more"}</Link></p>
+      <p>{sv ? "Godkänn vår besöksstatistik och Google Analytics så hjälper du oss att utveckla Politicalverse. Ingen annonsspårning eller inspelning av skärmen." : "Accept our visitor statistics and Google Analytics to help us improve Politicalverse. No advertising tracking or screen recordings."} <Link href={sv ? "/privacy/" : "/en/privacy/"}>{sv ? "Läs mer" : "Learn more"}</Link></p>
     </div>
     <div className={styles.actions}>
       <button type="button" onClick={() => setStatisticsConsent("granted")}>{sv ? "Godkänn" : "Accept"}</button>
