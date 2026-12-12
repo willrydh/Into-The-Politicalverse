@@ -13,6 +13,8 @@ export function startGoogleAnalytics(id: unknown, allowed: () => boolean) {
     const referringSource = insightSource(document.referrer);
     let referrer = ["direct", "other"].includes(referringSource) ? "" : `https://${referringSource}/`;
     target.dataLayer ??= [];
+    // gtag requires an Arguments command, rather than a GTM-style array.
+    // eslint-disable-next-line prefer-rest-params
     target.gtag ??= function () { target.dataLayer!.push(arguments); };
     const tag = (...args: unknown[]) => { if (!stopped && allowed()) target.gtag!(...args); };
     const pageParameters = () => ({ page_location: `https://politicalverse.se${path}`, page_referrer: referrer, page_title: `Politicalverse · ${path}` });
